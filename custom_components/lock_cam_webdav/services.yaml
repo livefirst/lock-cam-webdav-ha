@@ -1,0 +1,7 @@
+backup_now:
+  name: 立即上传当前备份片段
+  description: 结束当前门锁摄像头备份片段并立即上传到 WebDAV。
+
+capture_now:
+  name: 立即抓拍一帧
+  description: 立即从来源摄像头实体读取一帧画面并送入备份缓冲。

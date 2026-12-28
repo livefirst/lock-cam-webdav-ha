@@ -1,0 +1,84 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "选择门锁摄像头",
+        "description": "从 Home Assistant 已有的摄像头实体中选择一个作为备份来源。本集成只读该实体画面，不会修改原有摄像头集成或设备设置。",
+        "data": {
+          "camera_entity": "摄像头实体"
+        }
+      },
+      "webdav": {
+        "title": "WebDAV 备份设置",
+        "description": "画面会按抓拍间隔保存为短 MP4 片段并上传到 WebDAV。所有地址与凭据只保存在本地 Home Assistant config 中，不会写入代码仓库。",
+        "data": {
+          "webdav_url": "WebDAV 地址",
+          "webdav_user": "WebDAV 用户名",
+          "webdav_password": "WebDAV 密码",
+          "webdav_folder": "远端子目录",
+          "capture_interval": "抓拍间隔（秒）",
+          "capture_timeout": "单次抓拍超时（秒）",
+          "segment_seconds": "每段时长（秒）",
+          "playback_fps": "回放倍速帧率",
+          "retention_days": "保留天数",
+          "verify_ssl": "校验 HTTPS 证书",
+          "backup_enabled": "启用 WebDAV 实时备份"
+        }
+      }
+    },
+    "error": {
+      "no_cameras": "未找到任何摄像头实体，请先接入摄像头。",
+      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "门锁摄像头 WebDAV 备份设置",
+        "description": "可修改来源摄像头实体及 WebDAV 备份参数。凭据仅保存在本地 Home Assistant config。",
+        "data": {
+          "camera_entity": "摄像头实体",
+          "webdav_url": "WebDAV 地址",
+          "webdav_user": "WebDAV 用户名",
+          "webdav_password": "WebDAV 密码",
+          "webdav_folder": "远端子目录",
+          "capture_interval": "抓拍间隔（秒）",
+          "capture_timeout": "单次抓拍超时（秒）",
+          "segment_seconds": "每段时长（秒）",
+          "playback_fps": "回放倍速帧率",
+          "retention_days": "保留天数",
+          "verify_ssl": "校验 HTTPS 证书",
+          "backup_enabled": "启用 WebDAV 实时备份"
+        }
+      }
+    },
+    "error": {
+      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。"
+    }
+  },
+  "entity": {
+    "switch": {
+      "webdav_backup": {
+        "name": "WebDAV 实时备份"
+      }
+    },
+    "button": {
+      "backup_now": {
+        "name": "立即上传当前备份片段"
+      },
+      "capture_now": {
+        "name": "立即抓拍一帧"
+      }
+    },
+    "sensor": {
+      "backup_status": {
+        "name": "备份状态",
+        "state": {
+          "on": "备份中",
+          "off": "已停止",
+          "error": "异常"
+        }
+      }
+    }
+  }
+}
