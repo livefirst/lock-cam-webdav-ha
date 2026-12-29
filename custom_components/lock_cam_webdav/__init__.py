@@ -76,7 +76,9 @@ class LockBackupHub:
         }
 
     def start(self) -> None:
-        self._task = self.hass.async_create_task(self._run())
+        self._task = self.hass.async_create_background_task(
+            self._run(), "lock_cam_webdav_backup"
+        )
 
     def stop(self) -> None:
         if self._task:
