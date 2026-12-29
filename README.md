@@ -21,7 +21,7 @@
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `capture_interval` | 4 秒 | 抓拍间隔；相同画面自动跳过 |
+| `capture_interval_unit` / `capture_interval_value` | 秒 / 4 | 抓拍频率，可选单位「秒」(4–3600) 或「分」(1–60)，覆盖 4 秒～60 分钟；相同画面自动跳过 |
 | `capture_timeout` | 10 秒 | 单次抓拍超时 |
 | `segment_seconds` | 30 秒 | 每段 MP4 的封装/上传周期 |
 | `playback_fps` | 2 | 每帧复制份数（每段帧数 × 1 秒） |
@@ -33,7 +33,7 @@
 - `switch`：WebDAV 实时备份（运行时开关）
 - `button`：立即上传当前备份片段、立即抓拍一帧
 - `sensor`：备份状态（含帧数、最近抓拍、最近上传、段数、错误）
-- 服务：`lock_cam_webdav.backup_now`、`lock_cam_webdav.capture_now`
+- 服务：`lock_cam_webdav.backup_now`、`lock_cam_webdav.capture_now`、`lock_cam_webdav.set_capture_interval`（字段 `unit`：秒/分，`value`：秒 4–3600 或 分 1–60，保存并立即生效）
 
 ## 远端目录结构
 
