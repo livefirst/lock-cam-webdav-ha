@@ -8,6 +8,7 @@
 - 仅通过 Home Assistant 标准的 `camera.async_get_image` 读取已有摄像头实体的 JPEG 画面。
 - 不依赖外部容器、守护进程或第三方 Python 包；MP4 编码使用 HA 自带 `ffmpeg`。
 - **仓库内不含任何个人信息**：摄像头实体 ID、WebDAV 地址、账号、密码均只在 HA 界面配置并保存在本地 `/config/.storage`。
+- 内置受 HA 认证保护的只读回放代理（`/api/lock_cam_webdav/backup/{days,timeline,segment,sign}`），供 `qianniao-backup-player` 卡片按日期和时间轴连续回放并拖动定位，支持 HTTP Range；凭据不会下发到浏览器。
 
 ## 安装
 
