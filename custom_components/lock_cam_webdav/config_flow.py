@@ -11,21 +11,60 @@ from . import DEFAULT_REMOTE_FOLDER, DOMAIN
 
 WEBDAV_KEYS = (
     "webdav_url", "webdav_user", "webdav_password", "webdav_folder",
-    "capture_interval", "capture_timeout", "segment_seconds",
+    "capture_interval", "capture_interval_unit", "capture_interval_value",
+    "capture_timeout", "segment_seconds",
     "playback_fps", "retention_days", "verify_ssl", "backup_enabled",
 )
+UNIT_SECONDS = "秒"
+UNIT_MINUTES = "分"
+INTERVAL_UNITS = (UNIT_SECONDS, UNIT_MINUTES)
+
+
+def normalize_interval(data: dict) -> dict:
+    """Fill unit/value and derive capture_interval in seconds (4s..60min)."""
+    out = dict(data)
+    unit = out.get("capture_interval_unit")
+    val = out.get("capture_interval_value")
+    if unit not in INTERVAL_UNITS or val is None:
+        try:
+            sec = int(round(float(out.get("capture_interval") or 4)))
+        except (TypeError, ValueError):
+            sec = 4
+        sec = max(4, min(3600, sec))
+        if sec >= 60 and sec % 60 == 0:
+            unit, val = UNIT_MINUTES, sec // 60
+        else:
+            unit, val = UNIT_SECONDS, max(4, sec)
+    val = int(val)
+    out["capture_interval_unit"] = unit
+    out["capture_interval_value"] = val
+    out["capture_interval"] = val * 60 if unit == UNIT_MINUTES else val
+    return out
+
+
+def validate_interval(unit: str, value: int) -> bool:
+    if unit == UNIT_MINUTES:
+        return 1 <= int(value) <= 60
+    return 4 <= int(value) <= 3600
 
 
 def _webdav_schema(cur: dict | None = None):
-    c = cur or {}
+    c = normalize_interval(cur or {})
+    unit = c["capture_interval_unit"]
+    value = c["capture_interval_value"]
     return vol.Schema(
         {
             vol.Required("webdav_url", default=c.get("webdav_url", "")): str,
             vol.Required("webdav_user", default=c.get("webdav_user", "")): str,
             vol.Required("webdav_password", default=c.get("webdav_password", "")): str,
             vol.Optional("webdav_folder", default=c.get("webdav_folder", DEFAULT_REMOTE_FOLDER)): str,
-            vol.Optional("capture_interval", default=c.get("capture_interval", 4)): vol.All(
-                vol.Coerce(float), vol.Range(min=1, max=120)
+            vol.Optional("capture_interval_unit", default=unit): vol.In(INTERVAL_UNITS),
+            vol.Optional("capture_interval_value", default=value): vol.All(
+                vol.Coerce(int),
+                vol.Range(
+                    min=4 if unit == UNIT_SECONDS else 1,
+                    max=3600 if unit == UNIT_SECONDS else 60,
+                ),
             ),
             vol.Optional("capture_timeout", default=c.get("capture_timeout", 10)): vol.All(
                 vol.Coerce(int), vol.Range(min=2, max=60)
@@ -76,6 +115,11 @@ class LockCamWebdavConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_webdav(self, user_input=None) -> FlowResult:
         errors = {}
         if user_input is not None:
+            if not validate_interval(
+                str(user_input.get("capture_interval_unit", UNIT_SECONDS)),
+                int(user_input.get("capture_interval_value") or 0),
+            ):
+                errors["base"] = "interval_range"
             if user_input.get("webdav_url") and user_input.get("backup_enabled", True):
                 try:
                     await self.hass.async_add_executor_job(
@@ -90,7 +134,7 @@ class LockCamWebdavConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             if not errors:
                 return self.async_create_entry(
                     title=f"门锁画面备份 ({self._camera_entity})",
-                    data={"camera_entity": self._camera_entity, **dict(user_input)},
+                    data=normalize_interval({"camera_entity": self._camera_entity, **dict(user_input)}),
                 )
         return self.async_show_form(
             step_id="webdav", errors=errors, data_schema=_webdav_schema()
@@ -101,7 +145,7 @@ class LockCamWebdavConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         await self.async_set_unique_id(f"{DOMAIN}_{entity}")
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
-            title=f"门锁画面备份 ({entity})", data=dict(user_input)
+            title=f"门锁画面备份 ({entity})", data=normalize_interval(dict(user_input))
         )
 
     @staticmethod
@@ -120,6 +164,11 @@ class LockCamWebdavOptionsFlow(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None) -> FlowResult:
         errors = {}
         if user_input is not None:
+            if not validate_interval(
+                str(user_input.get("capture_interval_unit", UNIT_SECONDS)),
+                int(user_input.get("capture_interval_value") or 0),
+            ):
+                errors["base"] = "interval_range"
             if user_input.get("webdav_url") and user_input.get("backup_enabled", True):
                 try:
                     await self.hass.async_add_executor_job(
@@ -132,10 +181,10 @@ class LockCamWebdavOptionsFlow(config_entries.OptionsFlow):
                 except Exception:  # noqa: BLE001
                     errors["base"] = "webdav_error"
             if not errors:
-                data = {**self._current(), **dict(user_input)}
+                data = normalize_interval({**self._current(), **dict(user_input)})
                 data["camera_entity"] = str(user_input["camera_entity"])
                 return self.async_create_entry(title="", data=data)
-        cur = self._current()
+        cur = normalize_interval(self._current())
         entities = sorted(set(self.hass.states.async_entity_ids("camera")) | {cur.get("camera_entity", "")})
         entities = [e for e in entities if e]
         schema = _webdav_schema(cur).extend(

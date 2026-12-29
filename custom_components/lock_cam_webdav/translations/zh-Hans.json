@@ -16,7 +16,8 @@
           "webdav_user": "WebDAV 用户名",
           "webdav_password": "WebDAV 密码",
           "webdav_folder": "远端子目录",
-          "capture_interval": "抓拍间隔（秒）",
+          "capture_interval_unit": "抓拍间隔单位（秒/分）",
+          "capture_interval_value": "抓拍间隔数值（秒：4-3600，分：1-60）",
           "capture_timeout": "单次抓拍超时（秒）",
           "segment_seconds": "每段时长（秒）",
           "playback_fps": "回放倍速帧率",
@@ -28,7 +29,8 @@
     },
     "error": {
       "no_cameras": "未找到任何摄像头实体，请先接入摄像头。",
-      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。"
+      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。",
+      "interval_range": "抓拍间隔须在 4 秒至 60 分钟之间（秒：4-3600，分：1-60）。"
     }
   },
   "options": {
@@ -42,7 +44,8 @@
           "webdav_user": "WebDAV 用户名",
           "webdav_password": "WebDAV 密码",
           "webdav_folder": "远端子目录",
-          "capture_interval": "抓拍间隔（秒）",
+          "capture_interval_unit": "抓拍间隔单位（秒/分）",
+          "capture_interval_value": "抓拍间隔数值（秒：4-3600，分：1-60）",
           "capture_timeout": "单次抓拍超时（秒）",
           "segment_seconds": "每段时长（秒）",
           "playback_fps": "回放倍速帧率",
@@ -53,7 +56,8 @@
       }
     },
     "error": {
-      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。"
+      "webdav_error": "WebDAV 连接测试失败，请检查地址、账号、密码与证书选项。",
+      "interval_range": "抓拍间隔须在 4 秒至 60 分钟之间（秒：4-3600，分：1-60）。"
     }
   },
   "entity": {

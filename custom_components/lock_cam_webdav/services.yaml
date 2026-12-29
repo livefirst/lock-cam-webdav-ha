@@ -5,3 +5,27 @@ backup_now:
 capture_now:
   name: 立即抓拍一帧
   description: 立即从来源摄像头实体读取一帧画面并送入备份缓冲。
+
+set_capture_interval:
+  name: 设置抓拍频率
+  description: 调整门锁画面抓拍间隔，支持秒（4-3600）或分（1-60），设置会自动保存并立即生效。
+  fields:
+    unit:
+      name: 单位
+      description: 秒或分。
+      required: true
+      selector:
+        select:
+          options:
+            - 秒
+            - 分
+    value:
+      name: 数值
+      description: 单位为秒时 4-3600，单位为分时 1-60。
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 3600
+          step: 1
+          mode: box

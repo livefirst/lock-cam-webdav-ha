@@ -42,6 +42,9 @@ class LockBackupSwitch(SwitchEntity):
             "segments": s.get("segments"),
             "last_error": s.get("last_error"),
             "folder": s.get("folder"),
+            "capture_interval": s.get("capture_interval"),
+            "capture_interval_unit": s.get("capture_interval_unit"),
+            "capture_interval_value": s.get("capture_interval_value"),
         }
 
     async def async_turn_on(self, **kwargs) -> None:

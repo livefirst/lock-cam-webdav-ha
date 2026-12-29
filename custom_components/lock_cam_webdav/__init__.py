@@ -55,7 +55,7 @@ class LockBackupHub:
         self.hass = hass
         self.options = dict(options)
         self.entity_id: str = str(options.get("camera_entity", ""))
-        self.interval = max(1.0, float(options.get("capture_interval", 4)))
+        self.interval = max(4.0, min(3600.0, float(options.get("capture_interval", 4))))
         self.timeout = max(2, int(options.get("capture_timeout", 10)))
         self.webdav: WebDAVClient | None = None
         self.recorder: JpegSegmentRecorder | None = None
@@ -70,6 +70,9 @@ class LockBackupHub:
             "segments": 0,
             "last_error": None,
             "folder": str(options.get("webdav_folder") or DEFAULT_REMOTE_FOLDER),
+            "capture_interval": int(round(self.interval)),
+            "capture_interval_unit": str(options.get("capture_interval_unit") or "秒"),
+            "capture_interval_value": int(options.get("capture_interval_value") or round(self.interval)),
         }
 
     def start(self) -> None:
@@ -84,7 +87,11 @@ class LockBackupHub:
 
     def configure_backup(self, options: dict, enable: bool = False) -> bool:
         self.options.update(options)
-        self.interval = max(1.0, float(options.get("capture_interval", self.interval)))
+        if "capture_interval" in options:
+            self.interval = max(4.0, min(3600.0, float(options["capture_interval"])))
+            self.status["capture_interval"] = int(round(self.interval))
+            self.status["capture_interval_unit"] = str(options.get("capture_interval_unit") or self.status["capture_interval_unit"])
+            self.status["capture_interval_value"] = int(options.get("capture_interval_value") or self.status["capture_interval_value"])
         if self.recorder:
             self.recorder.stop()
             self.recorder = None
@@ -214,9 +221,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async def handle_capture_now(call):
         await hub.capture_now()
 
+    async def handle_set_interval(call):
+        unit = str(call.data.get("unit", "秒"))
+        value = int(call.data["value"])
+        secs = value * 60 if unit == "分" else value
+        if unit not in ("秒", "分") or not (4 <= secs <= 3600):
+            raise HomeAssistantError("抓拍间隔须在 4 秒至 60 分钟之间（秒：4-3600，分：1-60）")
+        if hub.recorder is not None and hub.recorder.enabled:
+            await hass.async_add_executor_job(hub.backup_now)
+        opts = {
+            **entry.options,
+            "capture_interval": secs,
+            "capture_interval_unit": unit,
+            "capture_interval_value": value,
+        }
+        hass.config_entries.async_update_entry(entry, options=opts)
+
     for name, handler in (("backup_now", handle_backup_now), ("capture_now", handle_capture_now)):
         if not hass.services.has_service(DOMAIN, name):
             hass.services.async_register(DOMAIN, name, handler, schema=vol.Schema({}))
+    if not hass.services.has_service(DOMAIN, "set_capture_interval"):
+        hass.services.async_register(
+            DOMAIN,
+            "set_capture_interval",
+            handle_set_interval,
+            schema=vol.Schema({
+                vol.Optional("unit", default="秒"): vol.In(("秒", "分")),
+                vol.Required("value"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3600)),
+            }),
+        )
 
     await hass.config_entries.async_forward_entry_setups(entry, list(PLATFORMS))
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
